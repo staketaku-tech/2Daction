@@ -1,0 +1,105 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Flutter build mode (release is recommended for real-device feel testing)"
+        required: true
+        default: "release"
+        type: choice
+        options:
+          - release
+          - profile
+          - debug
+      publish_release:
+        description: "Attach APK directly to GitHub Releases (dev-latest) for 1-tap mobile download"
+        required: true
+        default: true
+        type: boolean
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Flutter project exists
+        run: |
+          if [ ! -f "pubspec.yaml" ] || [ ! -d "android" ]; then
+            echo "::error::Flutter project (pubspec.yaml / android/) not initialized yet. Run 'flutter create --platforms=android,web .' in Codespaces first."
+            exit 1
+          fi
+
+      - name: Setup Java 17 (with Gradle cache)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: Setup Flutter (stable, cached)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: dart analyze
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Build Android APK
+        env:
+          BUILD_MODE: ${{ inputs.build_mode || 'release' }}
+        run: flutter build apk --${BUILD_MODE}
+
+      - name: Prepare APK filename
+        id: apk
+        env:
+          BUILD_MODE: ${{ inputs.build_mode || 'release' }}
+        run: |
+          SRC="build/app/outputs/flutter-apk/app-${BUILD_MODE}.apk"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          ARTIFACT_OUT="2d-action-${BUILD_MODE}-${SHORT_SHA}.apk"
+          RELEASE_OUT="2d-action-${BUILD_MODE}.apk"
+          cp "$SRC" "$ARTIFACT_OUT"
+          cp "$SRC" "$RELEASE_OUT"
+          echo "artifact_path=$ARTIFACT_OUT" >> "$GITHUB_OUTPUT"
+          echo "release_path=$RELEASE_OUT" >> "$GITHUB_OUTPUT"
+          echo "mode=$BUILD_MODE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-${{ steps.apk.outputs.mode }}-${{ github.run_number }}
+          path: ${{ steps.apk.outputs.artifact_path }}
+          retention-days: 30
+
+      - name: Publish APK to GitHub Releases (for direct Android download)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dev-latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Dev Latest APK' }}
+          body: "Commit: `${{ github.sha }}` / Mode: `${{ steps.apk.outputs.mode }}`"
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          make_latest: ${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+          files: ${{ steps.apk.outputs.release_path }}

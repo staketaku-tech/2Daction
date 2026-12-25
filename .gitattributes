@@ -1,0 +1,4 @@
+# Keep shell scripts LF so Linux Codespaces never hits CRLF issues when pushed from Windows
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
