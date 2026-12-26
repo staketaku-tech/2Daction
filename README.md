@@ -1,33 +1,34 @@
-# 2D Action (Flutter + Flame / Cloud-First)
+# 2D Action (Flutter + Flame / Hybrid Cloud APK Build)
 
 Hollow Knight のような操作のキレと手触りを重視した 2D アクションゲーム（メトロイドヴァニア）の Android 個人開発プロジェクト。  
-ローカル PC に Android Studio や Flutter SDK を入れず、**GitHub Codespaces + GitHub Actions** で開発〜APK ビルドまで完結させる構成です。
+ローカル PC には Android Studio / Gradle / エミュレータを入れず、**ローカル（Claude Code デスクトップアプリ + Flutter SDK 単体・Web プレビュー）** と **クラウド（GitHub Actions による Android APK 自動ビルド）** を組み合わせた軽量構成です。
 
 ## 開発フロー概要
 
-1. **開発・AI 実装（GitHub Codespaces）**
-   - ブラウザで Codespaces を開き、ターミナルで `claude`（Claude Code）を使って実装。
-   - 日々の動作確認と手触り調整は Flutter Web（60fps・キーボード操作対応）で高速に回す。
+1. **実装・高速手触り調整（ローカル）**
+   - **Claude Code デスクトップアプリ** でこのフォルダを開いて実装・テスト（`dart analyze` / `flutter test`）。
+   - 手触り確認はローカルブラウザ（Chrome / Edge）で 60fps Web プレビュー（ホットリスタート数秒）。
 2. **Android APK ビルド（GitHub Actions）**
+   - 区切りがついたら `git push`。
    - GitHub の **Actions** タブから `Build Android APK` を手動実行（または `v*` タグを push）。
-   - 完了後、**Releases (`dev-latest`)** に添付された `.apk` をスマホのブラウザから直接ダウンロードして実機テスト。
+   - 完了後、**Releases (`dev-latest`)** に添付された `2d-action-release.apk` を Android スマホのブラウザから 1 タップでダウンロード＆インストールして実機確認。
 
-## Codespaces 内のよく使うコマンド
+## よく使うコマンド（ローカル PowerShell）
 
-```bash
+```powershell
 # 初回のみ：Flutter + Flame プロジェクト初期化
-flutter create --platforms=android,web --org com.example.action2d .
+flutter create --platforms=android,web --org com.staketaku --project-name action_2d .
 flutter pub add flame
 
-# Claude Code 起動
-claude
+# Web プレビュー起動（Chrome で 60fps テスト。ターミナルで R キーを押すと即リスタート）
+flutter run -d chrome
 
-# Web プレビュー起動（起動後、Ports タブの 8080 をブラウザで開く）
-flutter run -d web-server --web-port 8080 --web-hostname 0.0.0.0
-
-# 静的解析 & テスト（編集後に必ず実行）
-dart analyze && flutter test
+# 静的解析 & ユニットテスト
+dart analyze
+flutter test
 ```
+
+> 予備として `.devcontainer/`（GitHub Codespaces 用設定）も同梱しているため、別PC等からクラウドIDEで開くことも可能です。
 
 ## ドキュメント
 - [CLAUDE.md](CLAUDE.md) — Claude Code 向けの開発規約・物理/手触り設計方針

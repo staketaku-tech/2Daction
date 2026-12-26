@@ -6,12 +6,12 @@
 ---
 
 ## Phase 0：プロジェクト初期化 & 実機APK疎通確認
-**ゴール**：空の横画面Flameアプリが Web プレビューで動き、GitHub Actions 製 APK が Android 実機で起動する。
+**ゴール**：空の横画面Flameアプリがローカルの Web プレビューで動き、GitHub Actions 製 APK が Android 実機で起動する。
 
-- Codespaces で `flutter create --platforms=android,web --org com.yourname .` と `flutter pub add flame` を実行
-- `main.dart` で横画面固定・全画面化を設定
-- 仮の背景とプレイヤー矩形を表示
-- GitHub Actions（`Build Android APK`）を手動実行し、Releases の `dev-latest` からスマホに APK をインストールして起動確認
+- ローカルで `flutter create --platforms=android,web --org com.staketaku --project-name action_2d .` と `flutter pub add flame` を実行
+- `main.dart` で横画面固定・全画面化を設定（Web 実行時は安全にスキップ）
+- 仮の背景とプレイヤー矩形を表示し、`flutter run -d chrome` で確認
+- `git push` 後、GitHub Actions（`Build Android APK`）を手動実行し、Releases の `dev-latest` からスマホに APK をインストールして起動確認
 
 ---
 

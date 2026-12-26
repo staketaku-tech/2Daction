@@ -8,20 +8,22 @@
 
 ---
 
-## 2. Cloud-First Environment Rules（厳守）
-このリポジトリは **GitHub Codespaces（開発・Webプレビュー） + GitHub Actions（Android APKビルド）** のクラウド完結前提で運用する。
+## 2. Hybrid Cloud-Build Environment Rules（厳守）
+このリポジトリは **ローカル（Claude Code デスクトップアプリ + Flutter SDK 単体・Web専用） + GitHub Actions（Android APK ビルド専用）** のハイブリッド構成で運用する。
+ローカル PC には Android Studio / Android SDK / Gradle / エミュレータを一切入れない方針のため、以下を厳守すること。
 
-- **NEVER run Android builds in Codespaces**:
-  - Codespaces 内には Android SDK / Gradle を入れない。`flutter build apk` や Android SDK ダウンロードを Codespaces 上で実行してはならない。
-  - Android APK の生成は `.github/workflows/build-apk.yml` に任せる。
-- **Mandatory Verification Loop**:
+- **NEVER run Android builds locally**:
+  - ローカル環境には Android SDK / Gradle が存在しない。`flutter build apk` や `flutter run -d android`、Android SDK のインストールを試みてはならない。
+  - Android APK の生成は `.github/workflows/build-apk.yml`（GitHub Actions）に完全に任せる。
+  - `flutter doctor` で Android toolchain が `X` になっていても想定通りなので無視してよい。
+- **Mandatory Local Verification Loop**:
   - コードを編集したら、完了報告前に必ず以下を順に実行してエラー 0 を確認すること：
     1. `dart analyze`
     2. `flutter test`
-- **Web Preview Command**:
-  - 動作確認用の起動コマンドは `flutter run -d web-server --web-port 8080 --web-hostname 0.0.0.0` を案内・使用すること。
+- **Web Preview Command（手触り確認）**:
+  - ローカルでの高速プレビューは `flutter run -d chrome`（または `flutter run -d edge` / `flutter run -d web-server --web-port 8080`）を使用する。
 - **Android Orientation & Fullscreen**:
-  - `main.dart` で Android 横画面固定（`landscapeLeft` / `landscapeRight`）および `SystemUiMode.immersiveSticky` を設定する（Web 実行時にクラッシュしないよう安全に呼び出すこと）。
+  - `main.dart` で Android 横画面固定（`landscapeLeft` / `landscapeRight`）および `SystemUiMode.immersiveSticky` を設定する（Web 実行時にクラッシュしないよう `kIsWeb` 等で安全に分岐すること）。
 
 ---
 
